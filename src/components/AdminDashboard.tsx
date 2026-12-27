@@ -220,11 +220,12 @@ export function AdminDashboard({ onExit, onPortfolioSaved }: AdminDashboardProps
     setUploadingShot(true);
     setSaveError(null);
     try {
+      const activeToken = auth.currentUser ? await auth.currentUser.getIdToken() : token;
       const additions = [...target.screenshots];
       for (const file of Array.from(fileList)) {
         if (!file.type.startsWith('image/')) continue;
         const prepared = await prepareFileForUpload(file);
-        const uploaded = await uploadMediaFile(token, prepared.dataBase64, file.name);
+        const uploaded = await uploadMediaFile(activeToken, prepared.dataBase64, file.name);
         additions.push({
           id: `shot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           url: uploaded.url,

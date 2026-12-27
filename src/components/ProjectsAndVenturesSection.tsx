@@ -91,7 +91,8 @@ function ProjectCard({
           </ul>
         )}
 
-        <div className="mt-auto pt-5 flex items-center justify-between gap-4 border-t border-slate-100 mt-5">
+        <div className="mt-auto pt-5">
+          <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-4">
           <span className="text-xs text-slate-500 truncate">
             {linkedIp
               ? `${linkedIp.code} · ${linkedIp.statusLabel}`
@@ -105,6 +106,7 @@ function ProjectCard({
             <span>View Details</span>
             <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
           </button>
+          </div>
         </div>
       </div>
     </article>

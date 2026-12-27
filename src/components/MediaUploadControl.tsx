@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { FileText, Loader2, Trash2, Upload } from 'lucide-react';
+import { auth } from '../firebase.ts';
 import { deleteMediaFile, uploadMediaFile } from '../utils/api.ts';
 import { prepareFileForUpload } from '../utils/imageOptimize.ts';
 import { safeUrl } from '../utils/safeUrl.ts';
@@ -28,6 +29,13 @@ export function MediaUploadControl({
 
   const safeValue = safeUrl(value);
 
+  const getFreshToken = async (): Promise<string> => {
+    if (auth.currentUser) {
+      return auth.currentUser.getIdToken();
+    }
+    return token;
+  };
+
   const handleFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -47,10 +55,11 @@ export function MediaUploadControl({
 
     setUploading(true);
     try {
+      const activeToken = await getFreshToken();
       const prepared = await prepareFileForUpload(file);
-      const uploaded = await uploadMediaFile(token, prepared.dataBase64, file.name);
+      const uploaded = await uploadMediaFile(activeToken, prepared.dataBase64, file.name);
       if (value && value.startsWith('/api/media/')) {
-        await deleteMediaFile(token, value);
+        await deleteMediaFile(activeToken, value);
       }
       onChange(uploaded.url);
       const kb = Math.max(1, Math.round(uploaded.sizeBytes / 1024));
@@ -65,11 +74,16 @@ export function MediaUploadControl({
   const handleRemove = async () => {
     setError(null);
     setNote(null);
-    if (value && value.startsWith('/api/media/')) {
-      await deleteMediaFile(token, value);
+    try {
+      const activeToken = await getFreshToken();
+      if (value && value.startsWith('/api/media/')) {
+        await deleteMediaFile(activeToken, value);
+      }
+      onChange('');
+      setNote('Removed. Click Save Changes to persist.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Remove failed.');
     }
-    onChange('');
-    setNote('Removed. Click Save Changes to persist.');
   };
 
   return (

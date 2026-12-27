@@ -53,32 +53,34 @@ export function CertificationsAndTimelineSection({
                     {cert.description}
                   </p>
 
-                  <div className="mt-auto pt-4 mt-4 border-t border-slate-100 flex flex-wrap items-center gap-4">
-                    {pdfHref ? (
-                      <a
-                        href={pdfHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        download
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1F3A] hover:text-[#1D4ED8]"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        <span>Download PDF</span>
-                      </a>
-                    ) : (
-                      <span className="text-xs text-slate-400">PDF pending upload</span>
-                    )}
-                    {verifyHref ? (
-                      <a
-                        href={verifyHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] hover:text-[#0B1F3A]"
-                      >
-                        <span>Verify</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    ) : null}
+                  <div className="mt-auto pt-4">
+                    <div className="flex flex-wrap items-center gap-4 border-t border-slate-100 pt-4">
+                      {pdfHref ? (
+                        <a
+                          href={pdfHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          download
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1F3A] hover:text-[#1D4ED8]"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>Download PDF</span>
+                        </a>
+                      ) : (
+                        <span className="text-xs text-slate-400">PDF pending upload</span>
+                      )}
+                      {verifyHref ? (
+                        <a
+                          href={verifyHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] hover:text-[#0B1F3A]"
+                        >
+                          <span>Verify</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
               </article>
