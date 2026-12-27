@@ -1,0 +1,73 @@
+{
+  "entities": {
+    "PortfolioDocument": {
+      "title": "Portfolio Document",
+      "description": "Structured portfolio content including profile, skills, industry domains, IP records, projects, certifications, and achievements.",
+      "type": "object",
+      "properties": {
+        "profile": { "type": "object", "description": "Personal profile identity, links, and resume metadata." },
+        "programmingSkills": { "type": "array", "description": "List of programming languages and HDLs (max 60)." },
+        "industryDomains": { "type": "array", "description": "Four industry engineering domains (max 20)." },
+        "ipRecords": { "type": "array", "description": "Published patents and copyright grants (max 50)." },
+        "projects": { "type": "array", "description": "Completed and startup venture projects (max 80)." },
+        "certifications": { "type": "array", "description": "Certifications and conference entries (max 60)." },
+        "achievements": { "type": "array", "description": "Achievements timeline entries (max 100)." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of the latest update." },
+        "updatedBy": { "type": "string", "maxLength": 128, "description": "UID of the verified admin who last updated the document." }
+      },
+      "required": [
+        "profile",
+        "programmingSkills",
+        "industryDomains",
+        "ipRecords",
+        "projects",
+        "certifications",
+        "achievements",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "ContactInquiry": {
+      "title": "Contact Inquiry",
+      "description": "Visitor contact form submission isolated for verified admin review only.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 200, "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$" },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["new", "read", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "subject", "message", "status", "createdAt"]
+    },
+    "AdminMarker": {
+      "title": "Admin Marker",
+      "description": "Server-managed RBAC admin membership document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/portfolio_public/{docId}": {
+      "schema": { "$ref": "#/entities/PortfolioDocument" },
+      "description": "Published portfolio snapshot readable by all public visitors; writable only by verified admin."
+    },
+    "/portfolio_drafts/{docId}": {
+      "schema": { "$ref": "#/entities/PortfolioDocument" },
+      "description": "Full CMS portfolio document including unpublished drafts; accessible only by verified admin."
+    },
+    "/contact_inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/ContactInquiry" },
+      "description": "Private visitor inquiries; public create with strict validation, read/update/delete restricted to verified admin."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Admin role marker documents. Client writes are strictly forbidden."
+    }
+  }
+}

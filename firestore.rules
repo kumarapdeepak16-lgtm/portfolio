@@ -1,0 +1,171 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdminEmail() {
+      return isSignedIn()
+        && request.auth.token.email == 'kumarapdeepak16@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedAdminEmail()
+        || (
+          isSignedIn()
+          && request.auth.token.email_verified == true
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidBoundedList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is map);
+    }
+
+    function isValidPortfolioDocument(data) {
+      return data.keys().hasAll([
+          'profile',
+          'programmingSkills',
+          'industryDomains',
+          'ipRecords',
+          'projects',
+          'certifications',
+          'achievements',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'profile',
+          'programmingSkills',
+          'industryDomains',
+          'ipRecords',
+          'projects',
+          'certifications',
+          'achievements',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.profile is map
+        && data.profile.name is string
+        && data.profile.name.size() >= 1
+        && data.profile.name.size() <= 120
+        && data.profile.email is string
+        && data.profile.email.size() <= 200
+        && isValidBoundedList(data.programmingSkills, 60)
+        && isValidBoundedList(data.industryDomains, 20)
+        && isValidBoundedList(data.ipRecords, 50)
+        && isValidBoundedList(data.projects, 80)
+        && isValidBoundedList(data.certifications, 60)
+        && isValidBoundedList(data.achievements, 100)
+        && data.updatedAt == request.time
+        && data.updatedBy is string
+        && data.updatedBy.size() <= 128
+        && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['name', 'email', 'subject', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['name', 'email', 'subject', 'message', 'status', 'createdAt'])
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 120
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 200
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
+        && data.subject is string
+        && data.subject.size() >= 3
+        && data.subject.size() <= 200
+        && data.message is string
+        && data.message.size() >= 10
+        && data.message.size() <= 4000
+        && data.status is string
+        && data.status in ['new', 'read', 'archived']
+        && data.createdAt is timestamp;
+    }
+
+    // RBAC admin markers: self-read only; never client-writable
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Public published portfolio snapshot (zero drafts, zero PII)
+    match /portfolio_public/{docId} {
+      allow get: if isValidId(docId) && docId == 'main';
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(docId) && docId == 'main' && isValidPortfolioDocument(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(docId) && docId == 'main' && isValidPortfolioDocument(incoming()) && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'profile',
+          'programmingSkills',
+          'industryDomains',
+          'ipRecords',
+          'projects',
+          'certifications',
+          'achievements',
+          'updatedAt',
+          'updatedBy'
+        ]);
+      allow delete: if false;
+    }
+
+    // Private CMS portfolio drafts (admin only)
+    match /portfolio_drafts/{docId} {
+      allow get: if isSignedIn() && isValidId(docId) && docId == 'main' && isAdmin();
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(docId) && docId == 'main' && isValidPortfolioDocument(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(docId) && docId == 'main' && isValidPortfolioDocument(incoming()) && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'profile',
+          'programmingSkills',
+          'industryDomains',
+          'ipRecords',
+          'projects',
+          'certifications',
+          'achievements',
+          'updatedAt',
+          'updatedBy'
+        ]);
+      allow delete: if false;
+    }
+
+    // Private contact inquiries (public create with strict validation; admin-only read/manage)
+    match /contact_inquiries/{inquiryId} {
+      allow get: if isSignedIn() && isValidId(inquiryId) && isAdmin();
+      allow list: if isSignedIn() && resource.data.status in ['new', 'read', 'archived'] && isAdmin();
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isSignedIn() && isValidId(inquiryId) && isAdmin();
+    }
+  }
+}
