@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ExternalLink,
   FileText,
   Github,
+  Maximize2,
   Play,
   ShieldCheck,
   X,
@@ -10,6 +11,7 @@ import {
 import type { IpRecord, ProjectItem } from '../types/portfolio.ts';
 import { getEmbedVideoUrl, safeUrl } from '../utils/safeUrl.ts';
 import { MediaPlaceholder } from './MediaPlaceholder.tsx';
+import { DocumentLightboxModal, type LightboxDocument } from './DocumentLightboxModal.tsx';
 
 interface ProjectDetailModalProps {
   project: ProjectItem | null;
@@ -18,10 +20,12 @@ interface ProjectDetailModalProps {
 }
 
 export function ProjectDetailModal({ project, linkedIp, onClose }: ProjectDetailModalProps) {
+  const [lightboxDoc, setLightboxDoc] = useState<LightboxDocument | null>(null);
+
   useEffect(() => {
     if (!project) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !lightboxDoc) onClose();
     };
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -30,7 +34,7 @@ export function ProjectDetailModal({ project, linkedIp, onClose }: ProjectDetail
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKey);
     };
-  }, [project, onClose]);
+  }, [project, lightboxDoc, onClose]);
 
   if (!project) return null;
 
@@ -39,6 +43,12 @@ export function ProjectDetailModal({ project, linkedIp, onClose }: ProjectDetail
   const videoHref = safeUrl(project.demoVideoUrl);
   const embedVideoUrl = getEmbedVideoUrl(project.demoVideoUrl);
   const ipPdfHref = safeUrl(linkedIp?.documentPdfUrl);
+  const ipImageSrc = safeUrl(linkedIp?.coverImageUrl);
+  const ipRefNumber = linkedIp
+    ? linkedIp.kind === 'patent'
+      ? linkedIp.patentPublicationNumber
+      : linkedIp.copyrightRegistrationNumber
+    : '';
 
   return (
     <div
@@ -263,30 +273,141 @@ export function ProjectDetailModal({ project, linkedIp, onClose }: ProjectDetail
 
           {/* Intellectual Property Connection */}
           {linkedIp ? (
-            <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-5">
+            <div className="rounded-lg border border-slate-200 bg-[#F6F7FA] p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#1D4ED8]">
-                  <ShieldCheck className="h-4 w-4" />
+                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#1A4ED8]">
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
                   <span>
                     Intellectual Property Connection · {linkedIp.code} ({linkedIp.statusLabel})
                   </span>
+                  {ipRefNumber ? (
+                    <span className="font-mono text-[#071324]">{ipRefNumber}</span>
+                  ) : null}
                 </div>
-                {ipPdfHref ? (
-                  <a
-                    href={ipPdfHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1F3A] hover:text-[#1D4ED8]"
+                <div className="flex items-center gap-3">
+                  {ipImageSrc ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLightboxDoc({
+                          title: linkedIp.officialTitle || linkedIp.title,
+                          subtitle:
+                            linkedIp.kind === 'copyright'
+                              ? 'Copyright Office, Government of India'
+                              : linkedIp.statusLabel,
+                          category: `${linkedIp.code} · ${linkedIp.statusLabel}`,
+                          imageUrl: ipImageSrc,
+                          metaLines: [
+                            ipRefNumber ? `Cert No.: ${ipRefNumber}` : '',
+                            linkedIp.publicationDate ? `Filed: ${linkedIp.publicationDate}` : '',
+                            linkedIp.grantDate ? `Date of ROC: ${linkedIp.grantDate}` : '',
+                          ].filter(Boolean),
+                          verificationUrl: linkedIp.verificationUrl,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#071324] transition-colors hover:text-[#1A4ED8]"
+                    >
+                      <Maximize2 className="h-3.5 w-3.5" />
+                      <span>View Certificate</span>
+                    </button>
+                  ) : null}
+                  {ipPdfHref ? (
+                    <a
+                      href={ipPdfHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#071324] hover:text-[#1A4ED8]"
+                    >
+                      <FileText className="h-3.5 w-3.5" />
+                      <span>View Filing PDF</span>
+                    </a>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className={`mt-3 grid gap-5 ${ipImageSrc ? 'sm:grid-cols-12 sm:items-start' : ''}`}>
+                <div className={ipImageSrc ? 'sm:col-span-8' : ''}>
+                  <p className="font-display text-base font-bold text-[#071324]">
+                    {linkedIp.officialTitle || linkedIp.title}
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                    {linkedIp.summary}
+                  </p>
+
+                  {(linkedIp.publicationDate || linkedIp.grantDate || ipRefNumber) ? (
+                    <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-200 pt-3 text-xs sm:grid-cols-3">
+                      {ipRefNumber ? (
+                        <div>
+                          <dt className="font-mono text-[10px] tracking-wider text-slate-500 uppercase">
+                            {linkedIp.kind === 'copyright' ? 'Certificate No.' : 'Publication No.'}
+                          </dt>
+                          <dd className="mt-0.5 font-mono font-semibold text-[#071324]">
+                            {ipRefNumber}
+                          </dd>
+                        </div>
+                      ) : null}
+                      {linkedIp.publicationDate ? (
+                        <div>
+                          <dt className="font-mono text-[10px] tracking-wider text-slate-500 uppercase">
+                            Filing Date
+                          </dt>
+                          <dd className="mt-0.5 font-mono text-slate-800">
+                            {linkedIp.publicationDate}
+                          </dd>
+                        </div>
+                      ) : null}
+                      {linkedIp.grantDate ? (
+                        <div>
+                          <dt className="font-mono text-[10px] tracking-wider text-slate-500 uppercase">
+                            Date of ROC
+                          </dt>
+                          <dd className="mt-0.5 font-mono text-slate-800">{linkedIp.grantDate}</dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                  ) : null}
+
+                  {linkedIp.inventorDetails ? (
+                    <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+                      <strong className="font-semibold text-slate-700">Authors / Inventors:</strong>{' '}
+                      {linkedIp.inventorDetails}
+                    </p>
+                  ) : null}
+                </div>
+
+                {ipImageSrc ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightboxDoc({
+                        title: linkedIp.officialTitle || linkedIp.title,
+                        subtitle: 'Copyright Office, Government of India',
+                        category: `${linkedIp.code} · ${linkedIp.statusLabel}`,
+                        imageUrl: ipImageSrc,
+                        metaLines: [
+                          ipRefNumber ? `Cert No.: ${ipRefNumber}` : '',
+                          linkedIp.publicationDate ? `Filed: ${linkedIp.publicationDate}` : '',
+                          linkedIp.grantDate ? `Date of ROC: ${linkedIp.grantDate}` : '',
+                        ].filter(Boolean),
+                        verificationUrl: linkedIp.verificationUrl,
+                      })
+                    }
+                    className="group relative overflow-hidden rounded border border-slate-300 bg-white p-1.5 text-left transition-colors hover:border-[#071324] sm:col-span-4"
+                    aria-label="Open full-size copyright certificate"
                   >
-                    <FileText className="h-3.5 w-3.5" />
-                    <span>View Filing PDF</span>
-                  </a>
+                    <img
+                      src={ipImageSrc}
+                      alt={`${linkedIp.title} official certificate`}
+                      referrerPolicy="no-referrer"
+                      className="max-h-48 w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+                    />
+                    <span className="mt-1.5 flex items-center justify-center gap-1 border-t border-slate-100 pt-1.5 text-[10px] font-semibold text-[#071324]">
+                      <Maximize2 className="h-3 w-3" />
+                      <span>Inspect Certificate</span>
+                    </span>
+                  </button>
                 ) : null}
               </div>
-              <p className="mt-2 font-display text-base font-bold text-[#0B1F3A]">
-                {linkedIp.officialTitle || linkedIp.title}
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">{linkedIp.summary}</p>
             </div>
           ) : null}
 
@@ -299,6 +420,8 @@ export function ProjectDetailModal({ project, linkedIp, onClose }: ProjectDetail
           ) : null}
         </div>
       </div>
+
+      <DocumentLightboxModal documentItem={lightboxDoc} onClose={() => setLightboxDoc(null)} />
     </div>
   );
 }

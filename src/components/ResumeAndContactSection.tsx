@@ -92,10 +92,10 @@ export function ResumeAndContactSection({
       <section id="resume" className="border-b border-slate-200 bg-white py-20">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wider text-[#1D4ED8] uppercase">
-              Curriculum Vitae &amp; Profiles
+            <p className="font-mono text-[11px] font-medium tracking-[0.12em] text-[#1A4ED8] uppercase">
+              05 · Curriculum Vitae &amp; Profiles
             </p>
-            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0B1F3A]">
+            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#071324]">
               Two Tailored Resume Formats
             </h2>
             <p className="mt-3 text-[15px] leading-relaxed text-slate-600">
@@ -107,9 +107,9 @@ export function ResumeAndContactSection({
 
           <div className="mt-10 grid gap-6 md:grid-cols-2">
             {/* Technical Engineering Resume */}
-            <article className="flex flex-col rounded-lg border border-slate-200 bg-[#F8FAFC] p-7">
-              <p className="text-xs font-semibold text-[#1D4ED8]">Track A</p>
-              <h3 className="mt-1.5 font-display text-xl font-bold text-[#0B1F3A]">
+            <article className="dossier-card flex flex-col rounded-lg border border-slate-200 bg-[#F6F7FA] p-7">
+              <p className="font-mono text-[11px] font-medium text-[#1A4ED8] uppercase">Track A</p>
+              <h3 className="mt-1.5 font-display text-xl font-bold text-[#071324]">
                 Technical Engineering Resume
               </h3>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
@@ -154,16 +154,16 @@ export function ResumeAndContactSection({
             </article>
 
             {/* Founder & Innovation Profile */}
-            <article className="flex flex-col rounded-lg border border-slate-200 bg-[#F8FAFC] p-7">
-              <p className="text-xs font-semibold text-[#1D4ED8]">Track B</p>
-              <h3 className="mt-1.5 font-display text-xl font-bold text-[#0B1F3A]">
+            <article className="dossier-card flex flex-col rounded-lg border border-slate-200 bg-[#F6F7FA] p-7">
+              <p className="font-mono text-[11px] font-medium text-[#1A4ED8] uppercase">Track B</p>
+              <h3 className="mt-1.5 font-display text-xl font-bold text-[#071324]">
                 Founder &amp; Innovation Profile
               </h3>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
                 {profile.founderResumeSummary}
               </p>
               <ul className="mt-4 space-y-1.5 text-xs text-slate-700 border-t border-slate-200 pt-4">
-                <li>· 3 Published Patents &amp; 1 Copyright Grant overview</li>
+                <li>· 3 Published Patents &amp; 1 Copyright Grant (SW-2026023289)</li>
                 <li>· MASHA AIOS, Eden Sync, VLSI Expert &amp; Marine R&amp;D</li>
                 <li>· Deep-tech vision &amp; entrepreneurial product focus</li>
               </ul>
@@ -204,14 +204,14 @@ export function ResumeAndContactSection({
       </section>
 
       {/* Contact Section */}
-      <section id="contact" className="border-b border-slate-200 bg-[#F8FAFC] py-20">
+      <section id="contact" className="border-b border-slate-200 bg-[#F6F7FA] py-20">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="grid gap-12 lg:grid-cols-12">
             <div className="lg:col-span-5">
-              <p className="text-xs font-semibold tracking-wider text-[#1D4ED8] uppercase">
+              <p className="font-mono text-[11px] font-medium tracking-[0.12em] text-[#1A4ED8] uppercase">
                 Contact
               </p>
-              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0B1F3A]">
+              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#071324]">
                 Let&apos;s Build Something Innovative.
               </h2>
               <p className="mt-3 text-[15px] leading-relaxed text-slate-600">

@@ -56,14 +56,14 @@ export function AboutAndSkillsSection({
   return (
     <>
       {/* About Section */}
-      <section id="about" className="border-b border-slate-200 bg-[#F8FAFC] py-20">
+      <section id="about" className="border-b border-slate-200 bg-[#F6F7FA] py-20">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="grid gap-12 lg:grid-cols-12">
             <div className="lg:col-span-4">
-              <p className="text-xs font-semibold tracking-wider text-[#1D4ED8] uppercase">
-                About
+              <p className="font-mono text-[11px] font-medium tracking-[0.12em] text-[#1A4ED8] uppercase">
+                01 · About
               </p>
-              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0B1F3A]">
+              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#071324]">
                 Engineering Background
               </h2>
 
@@ -134,10 +134,10 @@ export function AboutAndSkillsSection({
       <section id="skills" className="border-b border-slate-200 bg-white py-20">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wider text-[#1D4ED8] uppercase">
-              Technical Capabilities
+            <p className="font-mono text-[11px] font-medium tracking-[0.12em] text-[#1A4ED8] uppercase">
+              02 · Technical Capabilities
             </p>
-            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0B1F3A]">
+            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#071324]">
               Programming Languages &amp; Hardware Description
             </h2>
             <p className="mt-3 text-[15px] leading-relaxed text-slate-600">
@@ -155,18 +155,18 @@ export function AboutAndSkillsSection({
                   key={skill.id}
                   type="button"
                   onClick={() => setSelectedSkillId(skill.id)}
-                  className={`flex flex-col rounded-lg border p-5 text-left transition-colors ${
+                  className={`flex flex-col rounded-lg border p-5 text-left transition-all duration-200 ${
                     isSelected
-                      ? 'border-[#0B1F3A] bg-[#F8FAFC]'
-                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
+                      ? 'border-[#071324] bg-[#F6F7FA]'
+                      : 'border-slate-200 bg-white hover:border-[#071324]/35 hover:bg-slate-50/70'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <div
-                      className={`flex h-9 w-9 items-center justify-center rounded-md border ${
+                      className={`flex h-9 w-9 items-center justify-center rounded-md border transition-colors ${
                         isSelected
-                          ? 'border-[#0B1F3A] bg-[#0B1F3A] text-white'
-                          : 'border-slate-200 bg-slate-50 text-[#0B1F3A]'
+                          ? 'border-[#071324] bg-[#071324] text-white'
+                          : 'border-slate-200 bg-slate-50 text-[#071324]'
                       }`}
                     >
                       <Icon className="h-4 w-4" strokeWidth={1.7} />
@@ -219,10 +219,10 @@ export function AboutAndSkillsSection({
           <div className="mt-20 border-t border-slate-200 pt-16">
             <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
               <div className="max-w-2xl">
-                <p className="text-xs font-semibold tracking-wider text-[#1D4ED8] uppercase">
+                <p className="font-mono text-[11px] font-medium tracking-[0.12em] text-[#1A4ED8] uppercase">
                   Industry-Oriented Domains
                 </p>
-                <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-[#0B1F3A] sm:text-3xl">
+                <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-[#071324] sm:text-3xl">
                   Four Core Engineering Tracks
                 </h2>
               </div>
@@ -231,7 +231,7 @@ export function AboutAndSkillsSection({
               <div
                 role="tablist"
                 aria-label="Engineering domains"
-                className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1"
+                className="flex flex-wrap items-center gap-1 rounded-md border border-slate-200 bg-[#F6F7FA] p-1"
               >
                 {industryDomains.map((domain) => {
                   const active = domain.id === activeDomain?.id;
@@ -242,10 +242,10 @@ export function AboutAndSkillsSection({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setActiveDomainId(domain.id)}
-                      className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                      className={`rounded px-3 py-1.5 font-mono text-[11px] font-medium transition-colors whitespace-nowrap ${
                         active
-                          ? 'bg-[#0B1F3A] text-white'
-                          : 'text-slate-600 hover:bg-white hover:text-[#0B1F3A]'
+                          ? 'bg-[#071324] text-white'
+                          : 'text-slate-600 hover:bg-white hover:text-[#071324]'
                       }`}
                     >
                       {domain.code}. {domain.title.split(' ')[0]}

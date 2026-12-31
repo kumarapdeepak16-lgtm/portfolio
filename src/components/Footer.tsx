@@ -22,7 +22,7 @@ export function Footer({ profile, onNavigateSection }: FooterProps) {
   const githubHref = safeUrl(profile.githubUrl);
 
   return (
-    <footer className="bg-[#061325] text-slate-300 no-print">
+    <footer className="bg-[#050E1C] text-slate-300 no-print">
       <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">

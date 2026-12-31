@@ -104,7 +104,10 @@ export interface CertificationItem {
   title: string;
   issuingOrganization: string;
   dateLabel: string;
-  kind: 'Certification' | 'Conference Participation' | 'Workshop' | 'Bootcamp';
+  kind: 'Certification' | 'Virtual Internship' | 'Conference Participation' | 'Workshop' | 'Bootcamp';
+  domain?: string;
+  credentialId?: string;
+  credentialMeta?: string;
   description: string;
   credentialNote: string;
   imageUrl: string;
