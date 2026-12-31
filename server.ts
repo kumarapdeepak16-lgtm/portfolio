@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import nodemailer from 'nodemailer';
 import { DEFAULT_PORTFOLIO } from './src/data/defaultPortfolio.ts';
 import type { PortfolioData, ContactInquiry } from './src/types/portfolio.ts';
 
@@ -308,6 +309,105 @@ function sanitizeString(raw: unknown, maxLen: number): string {
   return raw.trim().slice(0, maxLen);
 }
 
+function stripHeaderBreaks(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ').trim();
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+const DEFAULT_NOTIFY_EMAIL = 'kumarapdeepak16@gmail.com';
+
+function getNotifyConfig() {
+  const recipient = stripHeaderBreaks(
+    (process.env.NOTIFY_EMAIL || DEFAULT_NOTIFY_EMAIL).trim() || DEFAULT_NOTIFY_EMAIL,
+  );
+  const host = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
+  const rawPort = Number(process.env.SMTP_PORT || 465);
+  const port = Number.isFinite(rawPort) && rawPort > 0 && rawPort <= 65535 ? rawPort : 465;
+  const user = (process.env.SMTP_USER || '').trim();
+  const pass = (process.env.SMTP_PASS || '').trim();
+  const from = stripHeaderBreaks((process.env.SMTP_FROM || user || recipient).trim());
+  const configured = Boolean(host && user && pass);
+  return { recipient, host, port, user, pass, from, configured };
+}
+
+async function sendInquiryNotificationEmail(inquiry: {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  createdAt: string;
+}): Promise<{ emailed: boolean; recipient: string; reason?: string }> {
+  const cfg = getNotifyConfig();
+  if (!cfg.configured) {
+    return { emailed: false, recipient: cfg.recipient, reason: 'smtp_not_configured' };
+  }
+
+  try {
+    const transporter = nodemailer.createTransport({
+      host: cfg.host,
+      port: cfg.port,
+      secure: cfg.port === 465,
+      auth: {
+        user: cfg.user,
+        pass: cfg.pass,
+      },
+    });
+
+    const safeSubject = stripHeaderBreaks(inquiry.subject);
+    const safeName = stripHeaderBreaks(inquiry.name);
+    const safeReplyTo = stripHeaderBreaks(inquiry.email);
+
+    const textBody = [
+      'New portfolio contact inquiry received:',
+      '',
+      `Name: ${inquiry.name}`,
+      `Email: ${inquiry.email}`,
+      `Subject: ${inquiry.subject}`,
+      `Submitted: ${inquiry.createdAt}`,
+      '',
+      'Message:',
+      inquiry.message,
+    ].join('\n');
+
+    const htmlBody = [
+      '<div style="font-family: Arial, sans-serif; color: #0f172a; line-height: 1.6; max-width: 640px;">',
+      '<h2 style="margin: 0 0 12px; color: #071324;">New Portfolio Contact Inquiry</h2>',
+      '<table style="width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 14px;">',
+      `<tr><td style="padding: 6px 0; font-weight: 600; width: 100px;">Name</td><td style="padding: 6px 0;">${escapeHtml(inquiry.name)}</td></tr>`,
+      `<tr><td style="padding: 6px 0; font-weight: 600;">Email</td><td style="padding: 6px 0;"><a href="mailto:${escapeHtml(safeReplyTo)}">${escapeHtml(inquiry.email)}</a></td></tr>`,
+      `<tr><td style="padding: 6px 0; font-weight: 600;">Subject</td><td style="padding: 6px 0;">${escapeHtml(inquiry.subject)}</td></tr>`,
+      `<tr><td style="padding: 6px 0; font-weight: 600;">Submitted</td><td style="padding: 6px 0;">${escapeHtml(inquiry.createdAt)}</td></tr>`,
+      '</table>',
+      '<div style="border-top: 1px solid #e2e8f0; padding-top: 12px; font-size: 14px; white-space: pre-wrap;">',
+      escapeHtml(inquiry.message),
+      '</div>',
+      '</div>',
+    ].join('');
+
+    await transporter.sendMail({
+      from: `"Portfolio Inquiry" <${cfg.from}>`,
+      to: cfg.recipient,
+      replyTo: safeReplyTo,
+      subject: `[Portfolio Query] ${safeSubject} — ${safeName}`,
+      text: textBody,
+      html: htmlBody,
+    });
+
+    return { emailed: true, recipient: cfg.recipient };
+  } catch (err) {
+    console.error('Failed to send inquiry notification email:', err instanceof Error ? err.message : 'SMTP error');
+    return { emailed: false, recipient: cfg.recipient, reason: 'smtp_send_failed' };
+  }
+}
+
 function sanitizeStringArray(raw: unknown, maxItems = 40, maxLen = 240): string[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -441,7 +541,13 @@ function sanitizePortfolio(input: unknown): PortfolioData | null {
       })
     : DEFAULT_PORTFOLIO.projects;
 
-  const allowedCertKinds = new Set(['Certification', 'Conference Participation', 'Workshop', 'Bootcamp']);
+  const allowedCertKinds = new Set([
+    'Certification',
+    'Virtual Internship',
+    'Conference Participation',
+    'Workshop',
+    'Bootcamp',
+  ]);
   const certifications = Array.isArray(src.certifications)
     ? src.certifications.slice(0, 60).map((c) => ({
         id: sanitizeString(c?.id, 80) || crypto.randomUUID(),
@@ -590,8 +696,8 @@ async function startServer() {
     res.sendFile(resolved);
   });
 
-  // Contact form submission (persisted to server inbox, honest status)
-  app.post('/api/contact', express.json({ limit: '64kb' }), (req, res) => {
+  // Contact form submission (persisted to server inbox + forwards to NOTIFY_EMAIL when SMTP is configured)
+  app.post('/api/contact', express.json({ limit: '64kb' }), async (req, res) => {
     if (!checkRateLimit(req, 'contact', 10, 10 * 60 * 1000)) {
       res.status(429).json({ error: 'Too many submissions. Please wait a few minutes before trying again.' });
       return;
@@ -631,11 +737,68 @@ async function startServer() {
     };
     inquiries.unshift(entry);
     writeJsonAtomic(INQUIRIES_FILE, inquiries.slice(0, 500));
+
+    const mailResult = await sendInquiryNotificationEmail({
+      name,
+      email,
+      subject,
+      message,
+      createdAt: entry.createdAt,
+    });
+
     res.status(201).json({
       ok: true,
       id: entry.id,
-      message:
-        'Your inquiry has been saved to the portfolio inbox. For direct email delivery, you may also send an email to kumarapdeepak16@gmail.com.',
+      emailed: mailResult.emailed,
+      recipient: mailResult.recipient,
+      message: mailResult.emailed
+        ? `Your inquiry has been saved and emailed to ${mailResult.recipient}.`
+        : `Your inquiry has been saved to the portfolio inbox for ${mailResult.recipient}. Automatic email forwarding requires SMTP credentials in server settings.`,
+    });
+  });
+
+  // Notify owner email for inquiries saved directly to Firestore
+  // Always delivers strictly to server-configured NOTIFY_EMAIL (never accepts recipient from client).
+  app.post('/api/contact/notify', express.json({ limit: '64kb' }), async (req, res) => {
+    if (!checkRateLimit(req, 'contact-notify', 10, 10 * 60 * 1000)) {
+      res.status(429).json({ error: 'Too many requests. Please wait a few minutes before trying again.' });
+      return;
+    }
+    const body = (req.body || {}) as Record<string, unknown>;
+    const name = sanitizeString(body.name, 120);
+    const email = sanitizeString(body.email, 200);
+    const subject = sanitizeString(body.subject, 200);
+    const message = sanitizeString(body.message, 4000);
+
+    if (!name || name.length < 2) {
+      res.status(400).json({ error: 'Please provide your full name.' });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      res.status(400).json({ error: 'Please provide a valid email address.' });
+      return;
+    }
+    if (!subject || subject.length < 3) {
+      res.status(400).json({ error: 'Please provide a concise subject line.' });
+      return;
+    }
+    if (!message || message.length < 10) {
+      res.status(400).json({ error: 'Please enter a message of at least 10 characters.' });
+      return;
+    }
+
+    const result = await sendInquiryNotificationEmail({
+      name,
+      email,
+      subject,
+      message,
+      createdAt: new Date().toISOString(),
+    });
+    res.json({
+      ok: true,
+      emailed: result.emailed,
+      recipient: result.recipient,
+      reason: result.reason,
     });
   });
 
